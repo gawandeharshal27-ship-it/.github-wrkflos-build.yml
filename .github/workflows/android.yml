@@ -11,19 +11,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check files
+        run: |
+          echo "Repository files:"
+          ls -la
+          echo "ZIP files:"
+          find . -maxdepth 2 -type f -name "*.zip" -print
+
       - name: Extract JARVIS project
         run: |
+          mkdir -p jarvis
           unzip -o "JARVIS-Android-Combined (1).zip" -d jarvis
-          find jarvis -name gradlew -type f -exec chmod +x {} \;
 
       - name: Find Android project
         run: |
+          echo "Searching for Gradle project..."
+          find jarvis -name "gradlew" -type f -print
+          find jarvis -name "settings.gradle" -o -name "settings.gradle.kts" -print
+
           PROJECT=$(dirname "$(find jarvis -name gradlew -type f | head -1)")
-          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
+
+          if [ -z "$PROJECT" ] || [ "$PROJECT" = "." ]; then
+            echo "ERROR: gradlew was not found inside the ZIP."
+            exit 1
+          fi
+
+          chmod +x "$PROJECT/gradlew"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
       - name: Build APK
         working-directory: ${{ env.PROJECT }}
-        run: ./gradlew assembleDebug
+        run: |
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Find APK
+        run: |
+          find . -type f -name "*.apk" -print
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
