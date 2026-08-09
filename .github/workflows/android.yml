@@ -1,0 +1,32 @@
+name: Build JARVIS APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract JARVIS project
+        run: |
+          unzip -o "JARVIS-Android-Combined (1).zip" -d jarvis
+          find jarvis -name gradlew -type f -exec chmod +x {} \;
+
+      - name: Find Android project
+        run: |
+          PROJECT=$(dirname "$(find jarvis -name gradlew -type f | head -1)")
+          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
+
+      - name: Build APK
+        working-directory: ${{ env.PROJECT }}
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-APK
+          path: "**/build/outputs/apk/**/*.apk"
